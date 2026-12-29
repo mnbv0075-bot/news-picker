@@ -1,0 +1,12 @@
+node_modules/
+titles.json
+hot.json
+my-room*
+impact.json
+.vercel
+.env*
+휴대폰 연결.html
+reports.json
+
+*.tmp
+*.tmp.*

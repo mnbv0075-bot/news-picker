@@ -1,0 +1,13 @@
+# 여기 적힌 것만 인터넷 서버에 올라갑니다. 개인 기록과 접속 암호는 올라가지 않습니다.
+/*
+!api
+!public
+!static
+!server.mjs
+!sources.mjs
+!store.mjs
+!reports.mjs
+!login.mjs
+!package.json
+!package-lock.json
+!vercel.json

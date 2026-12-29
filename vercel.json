@@ -1,0 +1,35 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "static",
+  "regions": [
+    "icn1"
+  ],
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 300,
+      "includeFiles": "public/**"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron-noon",
+      "schedule": "0 4 * * *"
+    },
+    {
+      "path": "/api/cron-night",
+      "schedule": "0 14 * * *"
+    },
+    {
+      "path": "/api/cron-dawn",
+      "schedule": "0 21 * * *"
+    }
+  ]
+}
