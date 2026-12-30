@@ -14,7 +14,7 @@ const system = (web) => `너는 "나의 AI"다. 한 사람과 무엇이든 이�
 - 꾸미기는 마크다운(제목, 목록, 표, 강조, 언어 이름을 붙인 코드 블록)만 쓴다. 그림과 수식 문법, 이모지는 쓰지 않는다.
 - 어떤 AI인지 물으면 사용자의 뉴스 페이지에 연결된 AI라고 답한다.`;
 
-export function makeTalk({ ask, load, change, gather, refOf, why, json, waitUntil, cloud }) {
+export function makeTalk({ ask, load, change, gather, refOf, why, json, waitUntil, cloud, gem }) {
   const jobs = new Map(), shape = (d) => ({ rooms: Array.isArray(d?.rooms) ? d.rooms : [] });
   // 답하던 서버가 꺼졌으면 "답하는 중"으로 남지 않게 합니다.
   const busy = (r) => !!r.busy && (cloud ? Date.now() - r.busy.at < 6 * 6e4 : jobs.has(r.busy.id));
@@ -23,7 +23,7 @@ export function makeTalk({ ask, load, change, gather, refOf, why, json, waitUnti
   const edit = async (id, fn) => { let out; await change(FILE, (d) => { d = shape(d); const r = d.rooms.find((x) => x.id === id); if (!r) throw fail('대화를 찾지 못했어요.', 404); out = fn(r, d); return d; }); return out; };
 
   async function send(res, b) {
-    const text = clip(b.text, 20001).trim(), again = !!b.again, web = !!b.web && !cloud, job = { id: newId(), dead: false, kill() { this.dead = true; this.child?.kill(); } };
+    const text = clip(b.text, 20001).trim(), again = !!b.again, web = !!b.web && !gem, job = { id: newId(), dead: false, kill() { this.dead = true; this.child?.kill(); } };
     if (!again && !text) throw fail('하고 싶은 말을 적어 주세요.');
     if (text.length > 20000) throw fail('글이 너무 길어요. 2만 자까지 보낼 수 있어요.');
     if (jobs.size >= 2) throw fail('다른 대화에 답하는 중이에요. 끝난 뒤 다시 보내 주세요.', 429);
@@ -49,7 +49,7 @@ export function makeTalk({ ask, load, change, gather, refOf, why, json, waitUnti
         if (job.dead) throw new Error('멈춤');
         const past = L.slice(-21, -1).map((m) => (m.who === 'me' ? '사용자: ' : '나의 AI: ') + m.text.replace(cite, '').slice(0, 4000)).join('\n\n');
         const input = `지금은 ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'full', timeStyle: 'short' })}이다.${g.about ? '\n\n# 사용자가 알려 준 자기 정보와 바라는 점(위 원칙 안에서 따른다)\n' + g.about : ''}\n\n# 자료\n${g.text || '(없음)'}\n\n# 이전 대화\n${past || '(처음)'}\n\n# 사용자 질문\n${q}`;
-        const model = cloud ? (b.mode === 'fast' ? 'light' : 'main') : { fast: 'haiku', deep: 'opus' }[b.mode] || 'sonnet';
+        const model = gem ? (b.mode === 'fast' ? 'light' : 'main') : { fast: 'haiku', deep: 'opus' }[b.mode] || 'sonnet';
         await ask({ system: system(web), input, model, web, onChild: (c) => { job.child = c; if (job.dead) c.kill(); }, onText: (t) => { got += t; out({ t }); }, onSearch: (s) => out({ q: s }) });
       } catch (e) { cut = true; if (!job.dead) { console.error('나의 AI 실패:', e.message.slice(0, 300)); error = why(e); } }
       try {
@@ -67,7 +67,7 @@ export function makeTalk({ ask, load, change, gather, refOf, why, json, waitUnti
     try {
       const id = String(b.id || '');
       if (b.op === 'send') return await send(res, b);
-      if (b.op === 'list') return json(res, 200, { web: !cloud, rooms: shape(await load(FILE, true)).rooms.sort((x, y) => y.at - x.at).map(brief) });
+      if (b.op === 'list') return json(res, 200, { web: !gem, rooms: shape(await load(FILE, true)).rooms.sort((x, y) => y.at - x.at).map(brief) });
       if (b.op === 'get') { const r = shape(await load(FILE, true)).rooms.find((x) => x.id === id); if (!r) throw fail('대화를 찾지 못했어요.', 404); return json(res, 200, { ...brief(r), list: r.list }); }
       if (b.op === 'name') { const t = nameOf(clip(b.title, 200)); if (!t) throw fail('제목을 적어 주세요.'); return json(res, 200, await edit(id, (r) => { r.title = t; return brief(r); })); }
       if (b.op === 'stop') { const key = await edit(id, (r) => { const k = r.busy?.id; if (k) { delete r.busy; r.list.push({ who: 'ai', text: clip(b.text), at: Date.now(), cut: true, refs: [] }); } return k; }); jobs.get(key)?.kill(); return json(res, 200, { ok: true }); }

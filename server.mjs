@@ -20,14 +20,16 @@ import { makeTrends } from './trends.mjs';
 import { makeShorts } from './shorts.mjs';
 import { voices } from './voice.mjs';
 import { makeTalk } from './talk.mjs';
+import { VIA, allowed, askVia, serveAsk } from './pc-gemini.mjs';
 
 // 인터넷 서버에서 오는 접속을 거절하는 언론사는 서버판에서 뺍니다.
 const FEEDS = ALLFEEDS.filter((f) => !(CLOUD && f.name === '한국경제'));
 const { waitUntil } = CLOUD ? await import('@vercel/functions') : { waitUntil: () => {} };
 
 const PORT = Number(process.env.PORT) || 4321;
-const MODEL = process.env.NEWS_MODEL || (CLOUD ? 'main' : 'sonnet');
-const TITLE_MODEL = process.env.NEWS_TITLE_MODEL || (CLOUD ? 'light' : 'haiku');
+const GEM = CLOUD || VIA; // 제미나이로 답하는지
+const MODEL = process.env.NEWS_MODEL || (GEM ? 'main' : 'sonnet');
+const TITLE_MODEL = process.env.NEWS_TITLE_MODEL || (GEM ? 'light' : 'haiku');
 const HOURS = 72;
 const EVERY = (Number(process.env.NEWS_EVERY_MIN) || 5) * 6e4; // 뉴스를 스스로 다시 가져오는 간격
 const UA = { 'user-agent': 'Mozilla/5.0 (compatible; NewsPicker/1.0)', 'accept-language': 'ko' };
@@ -205,6 +207,7 @@ async function askCloud({ system, input, model = MODEL, models, onText, onChild 
 // 도구, 설정, MCP를 모두 끈 상태로 실행합니다. '나의 AI'에서 켰을 때만 인터넷 검색을 씁니다. 뉴스 본문은 stdin으로만 넘깁니다.
 function ask(o) {
   if (CLOUD) return askCloud(o);
+  if (VIA) return askVia(o);
   const { system, input, model = MODEL, onText = () => {}, onChild = () => {}, web = false, onSearch = () => {} } = o;
   return new Promise((ok, no) => {
     const child = spawn(CLAUDE, ['-p', '--safe-mode', '--tools', web ? 'WebSearch' : '', ...(web ? ['--allowedTools', 'WebSearch'] : []), '--strict-mcp-config', '--no-session-persistence', '--model', model, '--system-prompt', system, '--output-format', 'stream-json', '--include-partial-messages', '--verbose'], { cwd: tmpdir(), windowsHide: true });
@@ -229,7 +232,7 @@ function ask(o) {
     child.stdin.on('error', () => {}); child.stdin.end(input);
   });
 }
-const why = (e) => CLOUD ? (/nokey/.test(e.message) ? 'AI가 아직 연결되지 않았어요. PC에서 "AI 연결하기"를 실행해 Gemini 키를 넣어 주세요.' : /gemini (400|401|403)/.test(e.message) ? 'Gemini 키를 확인해 주세요. PC에서 "AI 연결하기"를 다시 실행하면 돼요.' : /gemini 429/.test(e.message) ? 'Gemini 무료 사용 한도에 닿았어요. 1분쯤 뒤에 다시 해 보고, 그래도 안 되면 내일 다시 써 주세요.' : /gemini 503/.test(e.message) ? 'Gemini가 지금 붐벼요. 잠시 후 다시 눌러 주세요.' : '완료하지 못했습니다. 다시 눌러 주세요.') : /ENOENT/.test(e.message) ? '이 PC에서 Claude Code를 찾지 못했습니다.' : /log ?in|auth|credential/i.test(e.message) ? 'Claude 로그인이 필요합니다. 터미널에서 claude를 실행해 로그인해 주세요.' : /limit/i.test(e.message) ? 'Claude 사용 한도에 닿았습니다. 잠시 후 다시 해 주세요.' : '완료하지 못했습니다. 다시 눌러 주세요.';
+const why = (e) => GEM ? (/gemini (연결|서버)/.test(e.message) ? '인터넷 서버에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요.' : /nokey/.test(e.message) ? 'AI가 아직 연결되지 않았어요. PC에서 "AI 연결하기"를 실행해 Gemini 키를 넣어 주세요.' : /gemini (400|401|403)/.test(e.message) ? 'Gemini 키를 확인해 주세요. PC에서 "AI 연결하기"를 다시 실행하면 돼요.' : /gemini 429/.test(e.message) ? 'Gemini 무료 사용 한도에 닿았어요. 1분쯤 뒤에 다시 해 보고, 그래도 안 되면 내일 다시 써 주세요.' : /gemini 503/.test(e.message) ? 'Gemini가 지금 붐벼요. 잠시 후 다시 눌러 주세요.' : '완료하지 못했습니다. 다시 눌러 주세요.') : /ENOENT/.test(e.message) ? '이 PC에서 Claude Code를 찾지 못했습니다.' : /log ?in|auth|credential/i.test(e.message) ? 'Claude 로그인이 필요합니다. 터미널에서 claude를 실행해 로그인해 주세요.' : /limit/i.test(e.message) ? 'Claude 사용 한도에 닿았습니다. 잠시 후 다시 해 주세요.' : '완료하지 못했습니다. 다시 눌러 주세요.';
 
 async function answer(res, key, system, makeInput, after) {
   const start = () => res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
@@ -425,7 +428,7 @@ function translateTitles(ids) {
 
 /* ---------- 핫한 이슈 ---------- */
 // AI는 같은 사건끼리 묶고 이름만 붙입니다. 순위는 실제로 보도한 매체 수로 정합니다.
-const HOT_MIN = CLOUD ? 60 : 30;
+const HOT_MIN = GEM ? 60 : 30;
 let hot = { at: 0, issues: [] }; try { hot = (await load('hot')) || hot; } catch { /* 처음 실행 */ }
 let hotJob = null, hotErr = '';
 const outlet = (x) => x.name.replace(/ (뉴스|독일|싱가포르|일본)$/, '');
@@ -453,8 +456,8 @@ async function group(pick, when, models) {
 }
 // 가벼운 모델은 이슈를 몇 개만 찾을 때가 있어서, 적게 나오면 다른 모델로 한 번 더 찾고 더 많이 찾은 쪽을 씁니다.
 async function groupWell(pick, when) {
-  const a = await group(pick, when).catch((e) => { if (!CLOUD || pick.length < 150) throw e; console.error('이슈 다시 찾기:', e.message); return []; });
-  if (!CLOUD || pick.length < 150 || a.length >= 5) return a;
+  const a = await group(pick, when).catch((e) => { if (!GEM || pick.length < 150) throw e; console.error('이슈 다시 찾기:', e.message); return []; });
+  if (!GEM || pick.length < 150 || a.length >= 5) return a;
   const b = await group(pick, when, ['gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite']).catch((e) => { if (!a.length) throw e; return []; });
   console.log('이슈 수', a.length, '다시 찾은 수', b.length);
   return b.length > a.length ? b : a;
@@ -599,12 +602,12 @@ const placeNews = (id, lang) => (id.startsWith('k|') ? trends.news(id) : places.
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)); };
 const readBody = (req) => new Promise((ok, no) => { let s = ''; req.setEncoding('utf8').on('data', (c) => { s += c; if (s.length > 200000) { no(new Error('너무 깁니다.')); req.destroy(); } }).on('end', () => { try { ok(JSON.parse(s || '{}')); } catch { no(new Error('요청 형식 오류')); } }).on('error', no); });
 const view = (x) => ({ ...x, desc: x.desc.slice(0, 600), ko: titles.get(x.id)?.t ?? x.ko, kod: titles.get(x.id)?.d ?? x.kod });
-const getShorts = await makeShorts({ ask, body, items, outlet, titles: () => titles, hash, load, save, why, waitUntil, view, cloud: CLOUD, hot: async () => { let h = await getHot({}); if (!h.issues.length) h = await getHot({ wait: true }); return h.issues; } });
+const getShorts = await makeShorts({ ask, body, items, outlet, titles: () => titles, hash, load, save, why, waitUntil, view, cloud: GEM, hot: async () => { let h = await getHot({}); if (!h.issues.length) h = await getHot({ wait: true }); return h.issues; } });
 const source = (type) => (s) => ({ group: s.kind && 'eco', kind: s.kind, id: s.id, name: s.name, type, region: s.region || 'kr' });
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' https: data:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.tradingview-widget.com; frame-ancestors 'none'";
-const talk = makeTalk({ ask, load, change, why, json, waitUntil, cloud: CLOUD, gather: async (q, before) => { await pullMy(); return { ...await gather(q, before), about: my.about }; }, refOf: (id) => { const x = items.get(id); return { id, name: x.name, title: titles.get(id)?.t || x.ko || x.title, url: x.url }; } });
+const talk = makeTalk({ ask, load, change, why, json, waitUntil, cloud: CLOUD, gem: GEM, gather: async (q, before) => { await pullMy(); return { ...await gather(q, before), about: my.about }; }, refOf: (id) => { const x = items.get(id); return { id, name: x.name, title: titles.get(id)?.t || x.ko || x.title, url: x.url }; } });
 const page = (res, code, html) => { res.writeHead(code, { 'content-type': 'text/html; charset=utf-8', 'cache-control': CLOUD ? 'private, no-store' : 'no-cache', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': CSP, ...(CLOUD && { 'x-robots-tag': 'noindex' }) }); res.end(html); };
 // 휴대폰 연결 QR. 접속 암호가 들어 있어 로그인한 화면(서버)이나 이 PC에서만 줍니다.
 async function phone(req) {
@@ -629,6 +632,7 @@ export async function handler(req, res) {
       const p = new URL(req.url, 'http://localhost').pathname;
       if (req.method === 'POST' && req.headers.origin !== 'https://' + req.headers.host) return json(res, 403, { error: '허용되지 않은 요청입니다.' });
       if (p === '/api/login' && req.method === 'POST') { const b = await readBody(req); if (!login.check(b.key)) { await new Promise((ok) => setTimeout(ok, 800)); return json(res, 401, { error: '암호가 맞지 않아요.' }); } res.setHeader('set-cookie', login.cookie()); return json(res, 200, { ok: true }); }
+      if (p === '/api/ask' && req.method === 'POST') return allowed(req) ? await serveAsk(res, await readBody(req), askCloud) : json(res, 401, { error: '허용되지 않은 요청입니다.' });
       // 예약 실행: Vercel이 정해진 시각에 비밀값과 함께 부릅니다.
       if (/^\/api\/cron-[a-z]+$/.test(p)) { const k = process.env.CRON_SECRET || ''; if (k.length < 16 || !login.same(req.headers.authorization || '', 'Bearer ' + k)) return json(res, 401, { error: '권한이 없습니다.' }); await refresh(); await reports.start(); console.log('예약 실행 끝', p, reports.index().error || '정상', '보고서', reports.index().list.length); return json(res, 200, { ok: true, error: reports.index().error }); }
       if (!login.signedIn(req)) return p.startsWith('/api/') ? json(res, 401, { error: '다시 로그인해 주세요. 화면을 새로고침하면 돼요.' }) : page(res, 200, login.PAGE);
