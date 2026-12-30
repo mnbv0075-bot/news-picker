@@ -13,3 +13,4 @@ reports.json
 *.tmp
 *.tmp.*
 checks.json
+ai-rooms.json

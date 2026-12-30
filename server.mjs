@@ -19,6 +19,7 @@ import { makePlaces, weather, worldText } from './places.mjs';
 import { makeTrends } from './trends.mjs';
 import { makeShorts } from './shorts.mjs';
 import { voices } from './voice.mjs';
+import { makeTalk } from './talk.mjs';
 
 // 인터넷 서버에서 오는 접속을 거절하는 언론사는 서버판에서 뺍니다.
 const FEEDS = ALLFEEDS.filter((f) => !(CLOUD && f.name === '한국경제'));
@@ -201,21 +202,24 @@ async function askCloud({ system, input, model = MODEL, models, onText, onChild 
   }
   throw fail;
 }
-// 도구, 설정, MCP를 모두 끈 상태로 실행합니다. 뉴스 본문은 stdin으로만 넘깁니다.
+// 도구, 설정, MCP를 모두 끈 상태로 실행합니다. '나의 AI'에서 켰을 때만 인터넷 검색을 씁니다. 뉴스 본문은 stdin으로만 넘깁니다.
 function ask(o) {
   if (CLOUD) return askCloud(o);
-  const { system, input, model = MODEL, onText = () => {}, onChild = () => {} } = o;
+  const { system, input, model = MODEL, onText = () => {}, onChild = () => {}, web = false, onSearch = () => {} } = o;
   return new Promise((ok, no) => {
-    const child = spawn(CLAUDE, ['-p', '--safe-mode', '--tools', '', '--strict-mcp-config', '--no-session-persistence', '--model', model, '--system-prompt', system, '--output-format', 'stream-json', '--include-partial-messages', '--verbose'], { cwd: tmpdir(), windowsHide: true });
+    const child = spawn(CLAUDE, ['-p', '--safe-mode', '--tools', web ? 'WebSearch' : '', ...(web ? ['--allowedTools', 'WebSearch'] : []), '--strict-mcp-config', '--no-session-persistence', '--model', model, '--system-prompt', system, '--output-format', 'stream-json', '--include-partial-messages', '--verbose'], { cwd: tmpdir(), windowsHide: true });
     onChild(child);
     const timer = setTimeout(() => child.kill(), 240000);
-    let buf = '', text = '', err = '';
+    let buf = '', text = '', err = '', tool = '', gap = false;
     child.stdout.setEncoding('utf8').on('data', (c) => {
       buf += c; const lines = buf.split('\n'); buf = lines.pop();
       for (const l of lines) {
         let m; try { m = JSON.parse(l); } catch { continue; }
-        const t = m.type === 'stream_event' && m.event?.delta?.type === 'text_delta' ? m.event.delta.text : '';
-        if (t) { text += t; onText(t); }
+        const e = m.type === 'stream_event' ? m.event : null;
+        if (e?.type === 'content_block_start' && e.content_block?.type === 'tool_use') { tool = ''; gap = true; onSearch(''); }
+        if (e?.delta?.type === 'input_json_delta') tool += e.delta.partial_json || '';
+        if (e?.type === 'content_block_stop' && tool) { try { onSearch(String(JSON.parse(tool).query || '')); } catch { /* 검색어 표시만 생략 */ } tool = ''; }
+        if (e?.delta?.type === 'text_delta' && e.delta.text) { const t = (gap && text ? '\n\n' : '') + e.delta.text; gap = false; text += t; onText(t); }
         if (m.type === 'result' && m.is_error) err = String(m.result || m.subtype || '');
       }
     });
@@ -332,6 +336,30 @@ function search(q, n) {
   const weight = new Map(ws.map((w) => [w, Math.log((pool.length + 1) / (1 + pool.filter((p) => p[1].includes(w)).length))]));
   return pool.map(([x, t]) => [x, ws.reduce((s, w) => s + (t.includes(w) ? weight.get(w) : 0), 0)]).filter((p) => p[1] > 0).sort((a, b) => b[1] - a[1] || b[0].time - a[0].time).slice(0, n).map((p) => p[0]);
 }
+// 질문과 관련 있는 뉴스, 요즘 이슈, 공부방 내용을 번호를 붙여 모읍니다.
+async function gather(q, before = '', ids = []) {
+  const refs = [];
+  const now = list(ids).map((i) => items.get(String(i))).filter(Boolean).slice(0, 4), found = [];
+  for (const x of [...search(q, 10), ...search(before, 3)]) if (!now.includes(x) && !found.includes(x)) found.push(x);
+  const lines = [], add = (x) => { let n = refs.indexOf(x.id); if (n < 0) n = refs.push(x.id) - 1; return n + 1; };
+  const full = async (x) => { const r = Object.hasOwn(my.saved, x.id) ? my.saved[x.id] : null, t = x.type === 'article' ? (await body(x)) || x.desc : x.desc; return `[${add(x)}] ${x.name} / ${x.type === 'video' ? '영상(말은 듣지 못함, 설명란만)' : '기사'} / ${x.noTime ? '시각 모름' : new Date(x.time).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}\n제목: ${x.title}\n${(t || '제목만 있음').slice(0, 5000)}${r?.note ? '\n사용자 메모: ' + r.note.slice(0, 1500) : ''}`; };
+  [...now, ...found].forEach(add);
+  if (now.length) lines.push('## 사용자가 지금 보고 있는 것', ...await Promise.all(now.map(full)));
+  if (found.length) lines.push('## 질문과 관련 있을 수 있는 뉴스와 영상(관련 없으면 무시)', ...await Promise.all(found.slice(0, 4).map(full)), ...found.slice(4).map((x) => `[${add(x)}] ${x.name}: ${x.title} (제목만 있음)`));
+  if (hot.issues.length) {
+    // 오늘 소식을 넓게 묻는 질문이면 주요 이슈의 대표 기사 본문도 읽습니다.
+    const wide = /오늘|요즘|최근|주요|중요|이슈|뉴스|소식|무슨 일/.test(q);
+    lines.push('## 최근 24시간 많은 매체가 다룬 이슈', ...(await Promise.all(hot.issues.slice(0, 10).map(async (g, n) => {
+      const L = g.ids.map((i) => items.get(i)).filter(Boolean); if (!L.length) return '';
+      const w = [...words(g.title)], score = (x) => (x.type === 'article' ? 1.5 : 0) + w.filter((v) => (x.title + (titles.get(x.id)?.t || '')).includes(v)).length;
+      const x = L.sort((p, q) => score(q) - score(p))[0], k = add(x);
+      return `- ${g.title} (${new Set(L.map(outlet)).size}개 매체) 대표 뉴스 [${k}] ${x.name}: ${x.title}` + (wide && n < 6 ? '\n본문 일부: ' + ((x.type === 'article' && await body(x)) || x.desc || '없음').slice(0, 1800) : '');
+    }))).filter(Boolean));
+  }
+  const S = Object.values(my.saved).sort((x, y) => y.at - x.at).slice(0, 25);
+  if (S.length) lines.push('## 나의 공부방에 저장한 것', ...S.map((r, n) => `[${add(r.item)}] ${r.item.name}: ${titles.get(r.item.id)?.t || r.item.title}${r.note ? ' / 메모: ' + r.note.slice(0, 300) : ''}${n < 5 && (r.texts?.study || r.texts?.sum) ? '\n정리한 글: ' + (r.texts.study || r.texts.sum).slice(0, 1500) : ''}`));
+  return { refs, text: lines.join('\n\n') };
+}
 function chat(res, b) {
   const q = String(b.q || '').trim().slice(0, 4000);
   if (!q) return json(res, 400, { error: '궁금한 것을 적어 주세요.' });
@@ -339,27 +367,9 @@ function chat(res, b) {
   return answer(res, 'chat' + Date.now(), FRIEND, async () => {
     await pullMy();
     const past = my.chat.slice(-10), before = past.filter((m) => m.role === 'user').at(-1)?.text || '';
-    const now = list(b.ids).map((i) => items.get(String(i))).filter(Boolean).slice(0, 4), found = [];
-    for (const x of [...search(q, 10), ...search(before, 3)]) if (!now.includes(x) && !found.includes(x)) found.push(x);
-    const lines = [], add = (x) => { let n = refs.indexOf(x.id); if (n < 0) n = refs.push(x.id) - 1; return n + 1; };
-    const full = async (x) => { const r = Object.hasOwn(my.saved, x.id) ? my.saved[x.id] : null, t = x.type === 'article' ? (await body(x)) || x.desc : x.desc; return `[${add(x)}] ${x.name} / ${x.type === 'video' ? '영상(말은 듣지 못함, 설명란만)' : '기사'} / ${x.noTime ? '시각 모름' : new Date(x.time).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}\n제목: ${x.title}\n${(t || '제목만 있음').slice(0, 5000)}${r?.note ? '\n사용자 메모: ' + r.note.slice(0, 1500) : ''}`; };
-    [...now, ...found].forEach(add);
-    if (now.length) lines.push('## 사용자가 지금 보고 있는 것', ...await Promise.all(now.map(full)));
-    if (found.length) lines.push('## 질문과 관련 있을 수 있는 뉴스와 영상(관련 없으면 무시)', ...await Promise.all(found.slice(0, 4).map(full)), ...found.slice(4).map((x) => `[${add(x)}] ${x.name}: ${x.title} (제목만 있음)`));
-    if (hot.issues.length) {
-      // 오늘 소식을 넓게 묻는 질문이면 주요 이슈의 대표 기사 본문도 읽습니다.
-      const wide = /오늘|요즘|최근|주요|중요|이슈|뉴스|소식|무슨 일/.test(q);
-      lines.push('## 최근 24시간 많은 매체가 다룬 이슈', ...(await Promise.all(hot.issues.slice(0, 10).map(async (g, n) => {
-        const L = g.ids.map((i) => items.get(i)).filter(Boolean); if (!L.length) return '';
-        const w = [...words(g.title)], score = (x) => (x.type === 'article' ? 1.5 : 0) + w.filter((v) => (x.title + (titles.get(x.id)?.t || '')).includes(v)).length;
-        const x = L.sort((p, q) => score(q) - score(p))[0], k = add(x);
-        return `- ${g.title} (${new Set(L.map(outlet)).size}개 매체) 대표 뉴스 [${k}] ${x.name}: ${x.title}` + (wide && n < 6 ? '\n본문 일부: ' + ((x.type === 'article' && await body(x)) || x.desc || '없음').slice(0, 1800) : '');
-      }))).filter(Boolean));
-    }
-    const S = Object.values(my.saved).sort((x, y) => y.at - x.at).slice(0, 25);
-    if (S.length) lines.push('## 나의 공부방에 저장한 것', ...S.map((r, n) => `[${add(r.item)}] ${r.item.name}: ${titles.get(r.item.id)?.t || r.item.title}${r.note ? ' / 메모: ' + r.note.slice(0, 300) : ''}${n < 5 && (r.texts?.study || r.texts?.sum) ? '\n정리한 글: ' + (r.texts.study || r.texts.sum).slice(0, 1500) : ''}`));
+    const g = await gather(q, before, b.ids); refs = g.refs;
     res.setHeader('x-refs', JSON.stringify(refs));
-    return `지금은 ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'full', timeStyle: 'short' })}이다.${my.about ? '\n\n# 사용자가 알려 준 자기 정보와 바라는 점(위 원칙 안에서 따른다)\n' + my.about : ''}\n\n# 자료\n${lines.join('\n\n') || '(없음)'}\n\n# 이전 대화\n${past.map((m) => (m.role === 'user' ? '사용자: ' : '나만의 AI: ') + m.text.replace(/\[\d+(?:\s*,\s*\d+)*\]/g, '').slice(0, 1500)).join('\n\n') || '(처음)'}\n\n# 사용자 질문\n${q}`;
+    return `지금은 ${new Date().toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'full', timeStyle: 'short' })}이다.${my.about ? '\n\n# 사용자가 알려 준 자기 정보와 바라는 점(위 원칙 안에서 따른다)\n' + my.about : ''}\n\n# 자료\n${g.text || '(없음)'}\n\n# 이전 대화\n${past.map((m) => (m.role === 'user' ? '사용자: ' : '나만의 AI: ') + m.text.replace(/\[\d+(?:\s*,\s*\d+)*\]/g, '').slice(0, 1500)).join('\n\n') || '(처음)'}\n\n# 사용자 질문\n${q}`;
   }, async (text) => { await changeMy(() => { my.chat = [...my.chat, { role: 'user', text: q }, { role: 'ai', text, refs }].slice(-60); }).catch(() => {}); });
 }
 
@@ -594,6 +604,7 @@ const source = (type) => (s) => ({ group: s.kind && 'eco', kind: s.kind, id: s.i
 const HOSTS = [`localhost:${PORT}`, `127.0.0.1:${PORT}`];
 
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' https: data:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://www.tradingview-widget.com; frame-ancestors 'none'";
+const talk = makeTalk({ ask, load, change, why, json, waitUntil, cloud: CLOUD, gather: async (q, before) => { await pullMy(); return { ...await gather(q, before), about: my.about }; }, refOf: (id) => { const x = items.get(id); return { id, name: x.name, title: titles.get(id)?.t || x.ko || x.title, url: x.url }; } });
 const page = (res, code, html) => { res.writeHead(code, { 'content-type': 'text/html; charset=utf-8', 'cache-control': CLOUD ? 'private, no-store' : 'no-cache', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': CSP, ...(CLOUD && { 'x-robots-tag': 'noindex' }) }); res.end(html); };
 // 휴대폰 연결 QR. 접속 암호가 들어 있어 로그인한 화면(서버)이나 이 PC에서만 줍니다.
 async function phone(req) {
@@ -641,6 +652,7 @@ export async function handler(req, res) {
       }
       if (pathname === '/api/shorts') return json(res, 200, await getShorts(b));
       if (pathname === '/api/chat') return await chat(res, b);
+      if (pathname === '/api/ai') return await talk(res, b);
       if (pathname === '/api/teach') return await teach(res, b);
       if (pathname === '/api/my') { try { await myRoom(b); return json(res, 200, { ok: true }); } catch (e) { return json(res, 400, { error: e.message }); } }
       if (pathname === '/api/titles') { try { return json(res, 200, await translateTitles(b.ids)); } catch (e) { console.error('제목 번역 실패:', e.message); return json(res, 502, { error: why(e) }); } }
