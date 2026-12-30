@@ -3,6 +3,8 @@ titles.json
 hot.json
 my-room*
 impact.json
+shorts.json
+trends.json
 .vercel
 .env*
 휴대폰 연결.html
@@ -10,3 +12,4 @@ reports.json
 
 *.tmp
 *.tmp.*
+checks.json

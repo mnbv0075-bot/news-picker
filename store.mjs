@@ -17,7 +17,9 @@ export async function save(name, data) {
   etags.set(name, r.etag);
 }
 // 최신 내용을 읽고 고쳐서 저장합니다. 그 사이 다른 기기가 바꿨으면 다시 읽고 고칩니다.
+let turn = Promise.resolve();
 export async function change(name, fix) {
+  if (!CLOUD) { const job = turn.then(async () => { const d = fix(await load(name)); if (d !== undefined) await save(name, d); }); turn = job.catch(() => {}); return job; }
   for (let n = 0; ; n++) {
     const d = fix(await load(name, true)); if (d === undefined) return;
     const tag = etags.get(name);

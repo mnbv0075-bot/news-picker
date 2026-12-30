@@ -10,6 +10,14 @@
     "api/index.mjs": {
       "maxDuration": 300,
       "includeFiles": "public/**"
+    },
+    "api/notify.mjs": {
+      "maxDuration": 300,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "rewrites": [
@@ -31,5 +39,12 @@
       "path": "/api/cron-dawn",
       "schedule": "0 21 * * *"
     }
-  ]
+  ],
+  "schedules": {
+    "report-alert": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Asia/Seoul",
+      "function": "api/notify"
+    }
+  }
 }

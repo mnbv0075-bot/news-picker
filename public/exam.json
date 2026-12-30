@@ -1,0 +1,30 @@
+{
+ "pc": {
+  "at": 1798534151072,
+  "cases": 24,
+  "plain": {
+   "total": 48,
+   "right": 42,
+   "bold": 3
+  },
+  "now": {
+   "total": 48,
+   "right": 48,
+   "bold": 0
+  }
+ },
+ "cloud": {
+  "at": 1798534173676,
+  "cases": 24,
+  "plain": {
+   "total": 24,
+   "right": 20,
+   "bold": 3
+  },
+  "now": {
+   "total": 24,
+   "right": 21,
+   "bold": 1
+  }
+ }
+}

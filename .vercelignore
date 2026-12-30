@@ -7,6 +7,12 @@
 !sources.mjs
 !store.mjs
 !reports.mjs
+!push.mjs
+!check.mjs
+!places.mjs
+!trends.mjs
+!shorts.mjs
+!voice.mjs
 !login.mjs
 !package.json
 !package-lock.json
