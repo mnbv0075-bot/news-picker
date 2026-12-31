@@ -7,6 +7,19 @@ nav button.nx:not([aria-current='true']) {
   color: var(--sub);
   flex: none;
 }
+/* "첫 화면"은 메뉴를 내려도 위에 남아 언제든 돌아갈 수 있습니다 */
+nav button.nh,
+nav button.nh:not([aria-current='true']) {
+  position: sticky;
+  top: 46px;
+  z-index: 1;
+  flex: none;
+  box-shadow: 0 0 0 5px var(--card); /* 아래로 지나가는 메뉴 글자를 가립니다 */
+}
+nav button.nh:not([aria-current='true']) {
+  background: var(--card);
+}
+nav button.nh:not([aria-current='true']):hover,
 nav button.nx:not([aria-current='true']):hover {
   background: var(--fill);
 }

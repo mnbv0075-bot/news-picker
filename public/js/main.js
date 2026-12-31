@@ -32,7 +32,8 @@ addEventListener('keydown', (e) => {
 const setTab = (t) => {
   if (startOpen) {
     closeStart();
-    if (!location.hash) history.replaceState(null, '', location.pathname + location.search);
+    // 방문 기록에 첫 화면을 남겨 두어 뒤로 가기로 돌아올 수 있게 합니다.
+    if (!location.hash) history.pushState(null, '', location.pathname + location.search);
   }
   if (reader?.mode === 'list') stopReading();
   currentTab = t;
@@ -73,17 +74,23 @@ $('nav').onclick = (e) => {
     } else toggleMenu(false);
     return;
   }
+  if (e.target.closest('[data-h]')) {
+    goStart();
+    return;
+  }
   const t = e.target.closest('[data-t]')?.dataset.t;
   if (t) setTab(t);
 };
 
-// 이름을 누르면 첫 화면으로 갑니다.
-$('home').onclick = () => {
+// 메뉴의 "첫 화면"이나 왼쪽 위 이름을 누르면 첫 화면으로 갑니다.
+const goStart = () => {
   toggleMenu(false);
   if (startOpen) return;
   history.pushState({ start: 1 }, '', location.pathname + location.search);
   openStart();
 };
+
+$('home').onclick = goStart;
 
 $('srcs').onchange = (e) => {
   sourceFilter = e.target.value;
@@ -245,7 +252,10 @@ addEventListener('hashchange', handleRoute);
 addEventListener('popstate', () => {
   if (location.hash) return;
   if (history.state?.start) openStart();
-  else if (startOpen) setTab(currentTab);
+  else if (startOpen) {
+    closeStart();
+    setTab(currentTab);
+  }
 });
 
 if (isAiId(location.hash.slice(1))) currentTab = 'ai';

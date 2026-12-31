@@ -14,6 +14,7 @@ const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.ch
 
 // 메뉴 아이콘 그림(SVG 경로).
 const MENU_ICONS = {
+  home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   ai: 'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 11h.01M12 11h.01M16 11h.01',
   lv: 'M13 3L5 13.500h6L10 21l8-10.500h-6z',
   kw: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM14.500 14.500L20 20',

@@ -74,6 +74,11 @@ function drawScreen() {
     '<button class="nx" data-x title="목록 닫기">' +
     iconHtml('M15 5l-7 7 7 7') +
     '목록 닫기</button>' +
+    '<button class="nh" data-h title="첫 화면" aria-current="' +
+    startOpen +
+    '">' +
+    iconHtml(MENU_ICONS.home) +
+    '첫 화면</button>' +
     TABS.map(
       ([k, n]) =>
         '<button data-t="' +
@@ -93,7 +98,10 @@ function drawScreen() {
   // 메뉴를 바꿨으면 고른 메뉴가 보이게 옮깁니다.
   const nav = $('nav');
   const button = nav.querySelector('[data-t][aria-current=true]');
-  if (nav.dataset.at !== currentTab && button) {
+  if (startOpen) {
+    nav.dataset.at = '';
+    nav.scrollTop = 0;
+  } else if (nav.dataset.at !== currentTab && button) {
     nav.dataset.at = currentTab;
     nav.scrollTop = button.offsetTop - nav.offsetTop - nav.clientHeight / 2;
   }
