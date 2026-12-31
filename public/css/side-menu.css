@@ -1,0 +1,183 @@
+/* 왼쪽 메뉴: 넓은 화면은 항상 보이고, 휴대폰은 메뉴 단추로 엽니다. */
+#mn {
+  display: none;
+}
+#scrim {
+  display: none;
+}
+@media (min-width: 900px) {
+  header {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 212px;
+    height: 100vh;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    padding: 20px 12px 16px;
+    border-right: 1px solid var(--line);
+    z-index: 4;
+  }
+  .logo {
+    text-align: left;
+    padding: 4px 12px 10px;
+    min-height: 0;
+  }
+  nav {
+    order: 0;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    margin: 0;
+    flex-direction: column;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--thumb) transparent;
+    gap: 3px;
+  }
+  nav button,
+  nav button:not([aria-current='true']) {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 16px;
+    gap: 12px;
+    justify-content: flex-start;
+    border-radius: 13px;
+  }
+  nav button:not([aria-current='true']) {
+    background: none;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  nav button:not([aria-current='true']):hover {
+    background: var(--fill);
+  }
+  nav button .ic {
+    display: block !important;
+    width: 22px;
+    height: 22px;
+  }
+  nav b {
+    margin-left: auto;
+  }
+  #qr,
+  #theme,
+  #reload {
+    margin: 0 !important;
+    min-height: 44px;
+    font-size: 15px;
+    padding: 8px;
+  }
+  .app {
+    height: 100vh;
+    margin: 0 0 0 212px;
+    max-width: none;
+  }
+}
+@media (min-width: 900px) and (max-width: 1099px) {
+  header {
+    width: 76px;
+    padding-inline: 10px;
+  }
+  .logo {
+    font-size: 0;
+    padding: 0;
+    height: 44px;
+    background: var(--blue);
+    border-radius: 13px;
+  }
+  .logo:hover {
+    background: #1559c2;
+  }
+  .logo:before {
+    content: '뉴스';
+    font-size: 15px;
+    color: #fff;
+    display: block;
+    text-align: center;
+    letter-spacing: 0;
+  }
+  nav button,
+  nav button:not([aria-current='true']) {
+    font-size: 0;
+    justify-content: center;
+    gap: 0;
+    padding: 8px;
+  }
+  nav b {
+    display: none;
+  }
+  #qr,
+  #theme,
+  #reload {
+    font-size: 12px;
+    padding: 4px;
+    line-height: 1.25;
+  }
+  .app {
+    margin-left: 76px;
+    grid-template-columns: minmax(320px, 5fr) 7fr;
+  }
+}
+@media (max-width: 899px) {
+  #mn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0 !important;
+    flex: none;
+  }
+  #mn .ic {
+    width: 24px;
+    height: 24px;
+  }
+  nav {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: min(290px, 82vw) !important;
+    z-index: 21;
+    background: var(--card);
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 12px;
+    overflow: hidden auto;
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition:
+      transform 0.22s,
+      visibility 0.22s;
+  }
+  .menu nav {
+    transform: none;
+    visibility: visible;
+    box-shadow: 0 0 50px #0006;
+  }
+  nav button,
+  nav button:not([aria-current='true']) {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    font-size: 17px;
+    gap: 14px;
+  }
+  nav button:not([aria-current='true']) {
+    background: none;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  nav b {
+    margin-left: auto;
+  }
+  .menu #scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: #0008;
+    z-index: 20;
+  }
+  .menu {
+    overflow: hidden;
+  }
+}

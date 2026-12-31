@@ -1,0 +1,37 @@
+/* 왼쪽 메뉴 닫기 */
+nav button.nx:not([aria-current='true']) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+  color: var(--sub);
+  flex: none;
+}
+nav button.nx:not([aria-current='true']):hover {
+  background: var(--fill);
+}
+@media (min-width: 900px) {
+  .fold header {
+    width: 64px;
+    padding: 16px 8px;
+    align-items: center;
+  }
+  .fold header > * {
+    display: none !important;
+  }
+  .fold header > #mn {
+    display: grid !important;
+    place-items: center;
+    width: 48px;
+    min-height: 48px;
+    padding: 0;
+    flex: none;
+  }
+  #mn .ic {
+    width: 24px;
+    height: 24px;
+  }
+  body.fold .app {
+    margin-left: 64px;
+  }
+}

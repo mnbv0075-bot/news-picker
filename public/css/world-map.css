@@ -1,0 +1,212 @@
+/* 세계 지도 */
+#wm {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--sea);
+  user-select: none;
+  -webkit-user-select: none;
+}
+#wm svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+#wm.zoomed svg {
+  touch-action: none;
+}
+#wm svg:active {
+  cursor: grabbing;
+}
+#wm {
+  height: clamp(270px, 46vh, 470px);
+}
+:root {
+  --sea: #dcebfa;
+  --land: #fff;
+  --edge: #a9b8c9;
+  --dot: #1b6fe8;
+}
+:root[data-theme='dark'] {
+  --sea: #131b26;
+  --land: #333e4c;
+  --edge: #151b23;
+  --dot: #6aa8ff;
+}
+#wm path {
+  fill: var(--land);
+  stroke: var(--edge);
+  stroke-width: 0.7;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+#wm path.hv {
+  fill: var(--pale2);
+}
+#wm path.on {
+  fill: #7db1f7;
+}
+[data-theme='dark'] #wm path.on {
+  fill: #2c5fa8;
+}
+#wm circle {
+  fill: var(--dot);
+  stroke: var(--card);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+#wm circle.cap {
+  fill: var(--upc);
+}
+#wm circle.on {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+#wm text {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--land);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+#wmz {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  display: grid;
+  gap: 6px;
+}
+#wmz button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+  background: var(--card);
+  box-shadow: 0 2px 8px #0003;
+}
+#wmz #wm0 {
+  font-size: 13px;
+}
+#wmt {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 5px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 2px 8px #0002;
+}
+.wx {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 18px;
+  align-items: center;
+  margin-top: 18px;
+  background: var(--box);
+  border-radius: 24px;
+  padding: 22px 24px;
+}
+.wx .wi {
+  width: 62px;
+  height: 62px;
+  fill: none;
+  stroke: var(--num);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wx .tm {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.wx .tm small {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  margin-left: 10px;
+}
+.wx p {
+  color: var(--sub);
+  font-size: 15px;
+}
+.wd {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+  text-align: center;
+  font-size: 14px;
+}
+.wd div {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 10px 2px;
+}
+.wd .wi {
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 4px auto;
+}
+.wd b {
+  display: block;
+}
+.wd small {
+  display: block;
+  color: var(--mute);
+}
+.wc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.wc button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 15px;
+}
+#wmn {
+  margin-top: 26px;
+}
+#wmn .seg {
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 14px;
+}
+#wmn .do {
+  margin: 0 0 14px;
+}
+#wmb {
+  margin-bottom: 16px;
+}
+#list #wmh {
+  margin: 0 2px 14px;
+}
+@media (max-width: 899px) {
+  #wm {
+    height: min(74vw, 400px);
+  }
+  #wmb {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .wx {
+    padding: 18px 14px;
+  }
+  .wd {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -1,7 +1,9 @@
 node_modules/
+# 내 기록(공부방, 보고서 등)은 올리지 않습니다
+data/
 titles.json
 hot.json
-my-room*
+/my-room*
 impact.json
 shorts.json
 trends.json

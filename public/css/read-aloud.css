@@ -1,0 +1,111 @@
+/* 읽어 주기 */
+.rdt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 15px;
+  background: var(--pale);
+  color: var(--link);
+  font-weight: 700;
+}
+.rdt .ic {
+  width: 20px;
+  height: 20px;
+}
+.hd .rdt {
+  margin-top: 10px;
+}
+#rdp {
+  float: right;
+  margin: 0 0 10px 14px;
+}
+.sting #rdp {
+  display: none;
+}
+[data-tab='wm'] #rdp {
+  float: none;
+  display: flex;
+  margin: 0 0 12px auto;
+}
+.rdn,
+.r.rdn {
+  background: var(--pale) !important;
+  box-shadow: 0 0 0 2px var(--blue);
+  border-radius: 14px;
+}
+#page .rdn:not(.r) {
+  box-shadow: 0 0 0 6px var(--pale);
+  border-radius: 4px;
+}
+#rdb {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 7;
+  width: min(620px, calc(100vw - 24px));
+  background: var(--bar);
+  color: #fff;
+  border-radius: 24px;
+  padding: 12px 14px 12px 20px;
+  box-shadow: 0 12px 36px #0005;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#rdb p {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#rdb small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.75;
+}
+#rdb button {
+  background: #ffffff1f;
+  color: #fff;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 14px;
+  flex: none;
+}
+#rdb button:hover {
+  background: #ffffff38;
+}
+.rding #askb {
+  bottom: 112px;
+}
+.rding #bar {
+  bottom: 112px;
+}
+@media (max-width: 899px) {
+  #rdb {
+    flex-wrap: wrap;
+    bottom: 10px;
+    padding: 12px;
+  }
+  #rdb p {
+    flex: 1 0 100%;
+    padding: 0 4px 4px;
+  }
+  #rdb button {
+    flex: 1;
+  }
+  .rding #askb,
+  .reading.rding #askb {
+    bottom: 136px !important;
+  }
+  .rding #left,
+  .rding #right {
+    padding-bottom: 200px;
+  }
+}

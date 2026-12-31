@@ -1,0 +1,136 @@
+/* 사실 확인 */
+#fcf {
+  margin: 0 14px 14px;
+}
+#fcf textarea {
+  min-height: 104px;
+}
+#fcf button {
+  width: 100%;
+  margin-top: 8px;
+}
+.fv {
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 9px;
+  padding: 3px 9px;
+  flex: none;
+  white-space: nowrap;
+}
+.fv.support {
+  background: #dff5e6;
+  color: #0c6b34;
+}
+.fv.refute {
+  background: #fde4e6;
+  color: #b01c2a;
+}
+.fv.mixed {
+  background: #fff0d1;
+  color: #7d5200;
+}
+.fv.unknown {
+  background: var(--hov);
+  color: var(--sub);
+}
+[data-theme='dark'] .fv.support {
+  background: #173d28;
+  color: #8fe3ae;
+}
+[data-theme='dark'] .fv.refute {
+  background: #4a2027;
+  color: #ffb3b8;
+}
+[data-theme='dark'] .fv.mixed {
+  background: #46381a;
+  color: #ffd98a;
+}
+.fc1 {
+  margin-top: 18px;
+  border-radius: 22px;
+  background: var(--box);
+  padding: 22px 24px;
+}
+.fc1 h3 {
+  font-size: 20px;
+  margin: 10px 0 8px;
+}
+.fc1 .nt {
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 15px;
+}
+.fe {
+  display: block;
+  margin-top: 10px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  text-decoration: none;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.fe:hover {
+  background: var(--hov);
+}
+.fe b {
+  display: block;
+  font-size: 14px;
+  color: var(--sub);
+}
+.fe q {
+  display: block;
+  margin-top: 4px;
+}
+.fe .s1 {
+  color: #0c6b34;
+}
+.fe .s0 {
+  color: #b01c2a;
+}
+[data-theme='dark'] .fe .s1 {
+  color: #8fe3ae;
+}
+[data-theme='dark'] .fe .s0 {
+  color: #ffb3b8;
+}
+.fg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 15px;
+  color: var(--sub);
+}
+.fg button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 15px;
+  background: var(--card);
+}
+.fg button[aria-pressed='true'] {
+  background: var(--blue);
+  color: #fff;
+}
+.fc1 details {
+  margin-top: 12px;
+  font-size: 15px;
+}
+.fc1 details a {
+  display: block;
+  padding: 6px 0;
+}
+.fx {
+  margin: 0 14px 12px;
+  font-size: 15px;
+  color: var(--sub);
+}
+#fcb:not(:empty) {
+  margin-top: 14px;
+}
+@media (max-width: 480px) {
+  .fc1 {
+    padding: 18px 16px;
+  }
+}

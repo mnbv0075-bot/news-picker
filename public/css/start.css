@@ -1,0 +1,243 @@
+/* 첫 화면: 가운데 큰 제목, 양옆에서 천천히 올라가는 카드. 색은 base.css의 색을 그대로 씁니다. */
+.start #left,
+.start #right,
+.start #askb {
+  display: none;
+}
+.start .app {
+  display: block;
+}
+#start {
+  height: 100%;
+  min-height: 520px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 600px) minmax(0, 1fr);
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+/* 가운데: 제목, 설명, 단추, 입력 칸 */
+.stc {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 24px 12px;
+  text-align: center;
+}
+#sth {
+  font-size: clamp(34px, 4vw, 62px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.04em;
+}
+.stc p {
+  max-width: 430px;
+  font-size: 19px;
+  color: var(--sub);
+}
+.stb {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+#sthot {
+  background: var(--ink);
+  color: var(--card);
+}
+#sthot:hover {
+  opacity: 0.88;
+}
+#stform {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+}
+#stform:focus-within {
+  border-color: var(--blue);
+}
+#stq {
+  flex: 1;
+  width: auto;
+  padding-inline: 12px 4px;
+  background: none;
+  outline: 0;
+}
+#stform button {
+  flex: none;
+  padding: 8px 14px;
+  font-size: 15px;
+}
+#stfind {
+  background: none;
+  color: var(--sub);
+}
+#stfind:hover {
+  background: var(--hov);
+}
+
+/* 양옆: 카드가 두 줄로 올라갑니다. 위아래 끝은 흐려집니다. */
+.stw {
+  display: flex;
+  justify-content: space-evenly;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 14%, #000 82%, transparent);
+}
+.stn {
+  flex: none;
+  height: max-content;
+  width: clamp(108px, 8.2vw, 158px);
+  animation: start-up 100s linear infinite;
+}
+.stn:nth-child(2) {
+  animation-duration: 130s;
+  animation-delay: -47s;
+}
+#str .stn {
+  animation-delay: -21s;
+}
+#str .stn:nth-child(2) {
+  animation-delay: -80s;
+}
+.stw:hover .stn,
+.stw:focus-within .stn {
+  animation-play-state: paused;
+}
+.stk,
+.stk:hover {
+  display: block;
+  width: 100%;
+  margin: 0 0 64px;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+.stk:nth-child(even) {
+  width: 84%;
+  margin-left: 16%;
+}
+.sti {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.sti img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s;
+}
+.stk:hover img {
+  transform: scale(1.05);
+}
+.sti .ic {
+  width: 42%;
+  height: 42%;
+  color: var(--mute);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+.stt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sub);
+}
+@keyframes start-up {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+/* 조금 좁은 화면: 양옆에 한 줄씩만 */
+@media (min-width: 900px) and (max-width: 1319px) {
+  #start {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 500px) minmax(0, 1fr);
+  }
+  .stn:nth-child(2) {
+    display: none;
+  }
+}
+
+/* 휴대폰: 카드가 위와 아래에서 옆으로 흐릅니다 */
+@media (max-width: 899px) {
+  #start {
+    height: auto;
+    min-height: calc(100dvh - 76px);
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-between;
+    padding: 20px 0;
+  }
+  .stw {
+    display: block;
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .stn {
+    display: flex;
+    width: max-content;
+    animation-name: start-side;
+  }
+  .stn:nth-child(2) {
+    display: none;
+  }
+  .stk,
+  .stk:hover,
+  .stk:nth-child(even) {
+    width: 104px;
+    margin: 0 18px 0 0;
+  }
+  .stt {
+    -webkit-line-clamp: 1;
+  }
+  .stc {
+    gap: 16px;
+    padding: 18px 16px;
+  }
+  .stc p {
+    font-size: 17px;
+  }
+  #stform {
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+  #stq {
+    flex: 1 0 100%;
+  }
+  #stform button {
+    flex: 1;
+  }
+}
+@keyframes start-side {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* 움직임을 줄이도록 설정한 기기에서는 멈춰 둡니다 */
+@media (prefers-reduced-motion: reduce) {
+  .stn {
+    animation-play-state: paused;
+  }
+  .stk:hover img {
+    transform: none;
+  }
+}

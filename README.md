@@ -67,6 +67,74 @@ flowchart LR
   S --> W2[웹 푸시 알림] --> P
 ```
 
+## 코드 안내 (처음 보는 분께)
+
+### 한눈에 보는 흐름
+
+1. `server.mjs`가 켜지면 `src/news/collect.mjs`가 언론사와 유튜브에서 뉴스를 모읍니다.
+2. 브라우저가 `http://localhost:4321`을 열면 서버가 `public/` 안의 화면 파일을 보내 줍니다.
+3. 화면에서 단추를 누르면 `/api/...` 주소로 부탁이 오고, `server.mjs`가 알맞은 기능 파일에 넘깁니다.
+4. AI가 필요한 기능은 모두 `src/common/ai.mjs`를 거쳐 답을 받습니다.
+
+### 폴더
+
+```text
+news-picker
+├─ start.bat              더블클릭하면 서버를 켜고 화면을 엽니다
+├─ AI 연결하기.bat        인터넷 서버에 Gemini 키를 넣습니다
+├─ server.mjs             시작점. 화면의 요청을 알맞은 기능에 넘깁니다
+├─ src
+│  ├─ news                뉴스 모으기, 본문 뽑기, 제목 번역, 이슈 묶기
+│  ├─ features            메뉴에 보이는 기능. 파일 하나가 기능 하나입니다
+│  ├─ common              여러 파일이 함께 쓰는 것: AI, 저장, 로그인, 설정
+│  └─ connect.mjs         기능 파일들에 필요한 도구를 이어 줍니다
+├─ public                 화면
+│  ├─ index.html          뼈대
+│  ├─ css                 모양
+│  └─ js                  동작. 파일 하나가 메뉴나 기능 하나입니다
+├─ data                   내 기록. GitHub와 인터넷 서버에는 올라가지 않습니다
+├─ static                 앱 아이콘과 알림을 받는 프로그램
+├─ api                    인터넷 서버(Vercel)의 입구
+├─ eval                   사실 확인 기능의 정확도 시험
+└─ tools                  가끔 쓰는 도구
+```
+
+### 기능마다 볼 파일
+
+| 화면의 메뉴 | 이름표 | 화면 파일 (`public/js`) | 서버 파일 (`src`) |
+|---|---|---|---|
+| 첫 화면 | - | `start.js` | 없음 (나의 AI와 전체 뉴스로 이어 줌) |
+| 나의 AI | `ai` | `my-ai.js` | `features/my-ai.mjs` |
+| 핫한 이슈 | `hot` | `list.js`, `article.js` | `news/hot-issue.mjs` |
+| 실시간 이슈 | `lv` | `live-issue.js` | 없음 (화면에서 계산) |
+| 인기 검색어, 급상승 상자 | `kw` | `trend-keyword.js`, `ranking-box.js` | `features/trends.mjs` |
+| 오늘의 쇼츠 | `st` | `shorts.js`, `shorts-share.js` | `features/shorts.mjs`, `features/voice.mjs` |
+| 이슈 카드 | `cd` | `issue-card.js` | 없음 (기기에 저장) |
+| 이슈 보고서 | `rp` | `report.js` | `features/reports.mjs` |
+| 보고서 알림 | - | `report-alarm.js` | `features/report-alarm.mjs` |
+| 사실 확인 | `fc` | `fact-check.js` | `features/fact-check.mjs` |
+| 전체 뉴스, 국내·세계 기사와 유튜브 | `all` `ka` `wa` `kv` `wv` | `list.js`, `article.js` | `news/collect.mjs`, `features/summary.mjs`, `features/translate.mjs` |
+| 세계 지도 | `wm` | `world-map.js` | `features/world-map.mjs` |
+| 세계 증시, 뉴스와 주가 | `mk` `im` | `market.js`, `market-news.js` | `features/market.mjs` |
+| 경제 공부 | `eco` | `list.js`, `article.js` | `features/summary.mjs` |
+| 나의 공부방 | `my` | `my-room.js` | `features/my-room.mjs` |
+| AI에게 묻기 (작은 대화창) | - | `side-chat.js` | `features/side-chat.mjs` |
+| 읽어 주기 | - | `read-aloud.js` | `features/voice.mjs` |
+
+### 자주 고치는 곳
+
+| 바꾸고 싶은 것 | 파일 |
+|---|---|
+| 언론사, 유튜브 채널, 증시 종목 | `src/news/news-sources.mjs` |
+| 뉴스를 가져오는 간격, 보관 시간 | `src/common/settings.mjs` |
+| 요약할 때 AI가 지킬 규칙 | `src/features/summary.mjs` |
+| 메뉴 이름과 순서 | `public/js/common.js`의 `TABS` |
+| 색 | `public/css/base.css` 맨 위 |
+
+### 코드에서 자주 나오는 짧은 이름
+
+`x` 뉴스 하나, `g` 이슈 하나, `m` 증시 종목이나 대화의 말 하나, `r` 서버의 답이나 기록 하나, `e` 오류나 누른 일(이벤트), `id` 고유 번호, `$('이름')` 화면에서 그 id를 가진 요소.
+
 ## 만들면서 푼 문제
 
 - **AI가 붐벼 답이 늦음:** 여러 모델을 비교해 빠르고 정확한 것을 먼저 쓰고, 15초 안에 답이 시작되지 않거나 한도에 걸리면 다음 모델로 넘어가게 했습니다.

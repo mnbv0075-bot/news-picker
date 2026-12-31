@@ -1,0 +1,92 @@
+/* 메뉴 단추의 색. 지금 메뉴는 더 진하게 */
+nav {
+  gap: 6px;
+}
+nav button:not([aria-current='true']) {
+  background: var(--pale);
+  color: var(--link);
+  font-weight: 700;
+}
+nav button:not([aria-current='true']):hover {
+  background: var(--pale2);
+}
+nav button .ic {
+  color: inherit;
+  stroke-width: 2.2;
+  fill: currentColor;
+  fill-opacity: 0.22;
+}
+nav button:not([aria-current='true']) b {
+  background: var(--blue);
+  color: #fff;
+}
+#save .ic {
+  fill: currentColor;
+}
+@media (min-width: 900px) and (max-width: 1179px) {
+  nav {
+    gap: 3px;
+  }
+  nav button {
+    padding: 8px 6px;
+    font-size: 14px;
+  }
+}
+#pnd {
+  border: 0;
+  border-radius: 28px;
+  padding: 26px;
+  width: min(420px, calc(100vw - 32px));
+  background: var(--card);
+  color: var(--ink);
+}
+#pnd::backdrop {
+  background: #0008;
+}
+#pnb p + p,
+#pnb label,
+#pnb button {
+  margin-top: 12px;
+}
+#pnb label {
+  display: block;
+  font-weight: 700;
+}
+#pnb select {
+  margin-top: 6px;
+}
+#pnb button {
+  width: 100%;
+}
+#pnb #pnm {
+  margin-top: 14px;
+}
+#pnm:empty {
+  display: none;
+}
+.pn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 4px);
+  margin: 0 2px 12px;
+  padding: 14px 18px;
+  text-align: left;
+  border-radius: 18px;
+  background: var(--pale);
+  color: var(--link);
+  font-weight: 700;
+}
+.pn:hover {
+  background: var(--pale2);
+}
+.pn small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sub);
+}
+.pn .ic {
+  width: 24px;
+  height: 24px;
+}
